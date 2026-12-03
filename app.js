@@ -220,6 +220,12 @@ $('discard').addEventListener('click',()=>finishExport('discard'));
 
 window.__dvid={P,refresh,forceFallback:false,caps:null,capsPromise:null,engine:DVidEngine};
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+const aboutBtn=$('aboutBtn'),aboutMenu=$('aboutMenu');
+if(aboutBtn&&aboutMenu){
+ aboutBtn.onclick=()=>{const open=aboutMenu.hidden;aboutMenu.hidden=!open;aboutBtn.setAttribute('aria-expanded',String(open))};
+ document.addEventListener('click',e=>{if(!aboutMenu.hidden&&!aboutMenu.contains(e.target)&&e.target!==aboutBtn){aboutMenu.hidden=true;aboutBtn.setAttribute('aria-expanded','false')}});
+}
+
 refresh();show(0);
 
 // Probe device once in the background (capabilities can take ~0.4–1.5 s).

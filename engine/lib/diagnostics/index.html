@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#111111">
+<meta name="robots" content="noindex">
+<title>D Vid Tools — engine diagnostics</title>
+<link rel="icon" href="./logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<header>
+  <img src="./logo.svg" width="32" height="32" alt="">
+  <b>D Vid Tools</b>
+  <span class="tag">On-device diagnostics</span>
+</header>
+<main>
+  <h1>Engine probe</h1>
+  <p class="lead">Runs on this phone only. Nothing is uploaded, and there are no cookies or analytics. Use this to see how the media engine behaves on a real Android or iPhone.</p>
+
+  <div class="card">
+    <label class="chk"><input type="checkbox" id="skip4k"> Skip 4K export (long, uses more memory)</label>
+    <label class="chk"><input type="checkbox" id="skipFiltered"> Skip filtered 1080p export</label>
+    <label class="chk"><input type="checkbox" id="skipSeq"> Skip sequential decode fps</label>
+    <label class="chk"><input type="checkbox" id="skipHevc"> Skip HEVC import</label>
+    <button class="primary" id="run">Run tests</button>
+    <div id="prog" hidden><i></i></div>
+    <p id="status" role="status"></p>
+    <div class="row">
+      <button id="copy" disabled>Copy results</button>
+      <button id="save" disabled>Save results file</button>
+    </div>
+  </div>
+
+  <div class="card" id="out" hidden>
+    <p id="summary"></p>
+    <ul id="list"></ul>
+  </div>
+</main>
+<footer>Big D Guarantee: no accounts, no tracking, no cookies, nothing leaves your phone. D Vid Tools media engine.</footer>
+<script type="module" src="./diagnostics.js"></script>
+</body>
+</html>

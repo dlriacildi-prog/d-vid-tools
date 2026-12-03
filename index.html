@@ -2,8 +2,18 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#111111"><link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="logo.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="icons/icon-192.png">
-<title>D Vid Tools</title><link rel="stylesheet" href="style.css"></head><body>
-<header><img src="logo.svg" alt="" width="32" height="32"><b>D Vid Tools</b><span class="tag">Free. No watermark.</span></header>
+<title>D Vid Tools</title>
+<script>
+if (new URLSearchParams(location.search).get('probe') === '1') {
+  location.replace(new URL('./engine/lib/diagnostics/?probe=1', location.href).href);
+}
+</script><link rel="stylesheet" href="style.css"></head><body>
+<header><img src="logo.svg" alt="" width="32" height="32"><b>D Vid Tools</b><span class="tag">Free. No watermark.</span>
+<button type="button" id="aboutBtn" aria-label="About" aria-expanded="false" aria-controls="aboutMenu">About</button></header>
+<div id="aboutMenu" hidden>
+<p>Free on-device video editor. No account, no tracking, nothing leaves your phone.</p>
+<a id="diagLink" href="./engine/lib/diagnostics/?probe=1">Diagnostics</a>
+</div>
 <main>
 <div class="stage"><canvas id="cv" width="720" height="1280"></canvas><div id="empty">Tap <b>+ Add</b> to import clips</div></div>
 <div class="transport"><button id="play" aria-label="Play">▶</button><input id="scrub" type="range" min="0" max="0" step="0.01" value="0" aria-label="Scrubber"><span id="time">0:00.0 / 0:00.0</span></div>

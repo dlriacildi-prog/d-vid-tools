@@ -1,5 +1,5 @@
 {
-  "note": "Paths are relative to the engine root (the directory that contains lib/ and vendor/), never site-root-absolute. precache = always needed (AAC wasm chunk only loads when the device lacks native AAC encode). lazyFallback = ffmpeg.wasm, fetch-and-cache on first use.",
+  "note": "Paths are relative to the engine root (the directory that contains lib/ and vendor/), never site-root-absolute. precache = always needed for editing (AAC wasm chunk only loads when the device lacks native AAC encode). lazyFallback = ffmpeg.wasm, fetch-and-cache on first use. diagnostics = the on-phone probe page under lib/diagnostics/; precache these if the Editor links that page, they are not required for ordinary editing.",
   "precache": [
     {
       "path": "lib/chunks/chunk-CIH2KYFZ.js",
@@ -130,6 +130,36 @@
     {
       "path": "vendor/ffmpeg/ffmpeg/worker.js",
       "bytes": 5085
+    }
+  ],
+  "diagnostics": [
+    {
+      "path": "lib/diagnostics/clips/h264_1080p30_5s.mp4",
+      "bytes": 1316495
+    },
+    {
+      "path": "lib/diagnostics/clips/hevc_720p30_3s.mp4",
+      "bytes": 307357
+    },
+    {
+      "path": "lib/diagnostics/clips/vp9_720p30_3s.webm",
+      "bytes": 155945
+    },
+    {
+      "path": "lib/diagnostics/diagnostics.js",
+      "bytes": 19622
+    },
+    {
+      "path": "lib/diagnostics/index.html",
+      "bytes": 1755
+    },
+    {
+      "path": "lib/diagnostics/logo.svg",
+      "bytes": 269
+    },
+    {
+      "path": "lib/diagnostics/style.css",
+      "bytes": 2409
     }
   ]
 }

@@ -1,4 +1,4 @@
-const V='dvid-v0.2.1';
+const V='dvid-v0.2.2';
 const APP=['./','index.html','app.js','style.css','logo.svg','manifest.webmanifest','icons/icon-192.png','icons/icon-512.png','icons/maskable-512.png','engine/lib/precache.json'];
 self.addEventListener('install',e=>{
  e.waitUntil((async()=>{
