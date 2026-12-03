@@ -1,0 +1,107 @@
+{
+  "note": "precache = always needed (AAC wasm chunk only loads when the device lacks native AAC encode). lazyFallback = ffmpeg.wasm, fetch-and-cache on first use.",
+  "precache": [
+    {
+      "path": "lib/chunks/chunk-3S2VYLQS.js",
+      "bytes": 3120
+    },
+    {
+      "path": "lib/chunks/chunk-CIH2KYFZ.js",
+      "bytes": 308
+    },
+    {
+      "path": "lib/chunks/chunk-TYQV7R3L.js",
+      "bytes": 644369
+    },
+    {
+      "path": "lib/chunks/ffmpeg-fallback-BUZWO4QN.js",
+      "bytes": 178
+    },
+    {
+      "path": "lib/chunks/mediabunny-aac-encoder-A52MBRE7.js",
+      "bytes": 1132971
+    },
+    {
+      "path": "lib/chunks/worker_threads-R54CVUIS.js",
+      "bytes": 52
+    },
+    {
+      "path": "lib/dvid-engine.js",
+      "bytes": 38600
+    }
+  ],
+  "lazyFallback": [
+    {
+      "path": "vendor/ffmpeg/core/ffmpeg-core.js",
+      "bytes": 111804
+    },
+    {
+      "path": "vendor/ffmpeg/core/ffmpeg-core.wasm",
+      "bytes": 32232419
+    },
+    {
+      "path": "vendor/ffmpeg/ffmpeg/classes.d.ts",
+      "bytes": 5114
+    },
+    {
+      "path": "vendor/ffmpeg/ffmpeg/classes.js",
+      "bytes": 9747
+    },
+    {
+      "path": "vendor/ffmpeg/ffmpeg/const.d.ts",
+      "bytes": 649
+    },
+    {
+      "path": "vendor/ffmpeg/ffmpeg/const.js",
+      "bytes": 968
+    },
+    {
+      "path": "vendor/ffmpeg/ffmpeg/empty.d.mts",
+      "bytes": 51
+    },
+    {
+      "path": "vendor/ffmpeg/ffmpeg/empty.mjs",
+      "bytes": 157
+    },
+    {
+      "path": "vendor/ffmpeg/ffmpeg/errors.d.ts",
+      "bytes": 198
+    },
+    {
+      "path": "vendor/ffmpeg/ffmpeg/errors.js",
+      "bytes": 332
+    },
+    {
+      "path": "vendor/ffmpeg/ffmpeg/index.d.ts",
+      "bytes": 58
+    },
+    {
+      "path": "vendor/ffmpeg/ffmpeg/index.js",
+      "bytes": 58
+    },
+    {
+      "path": "vendor/ffmpeg/ffmpeg/types.d.ts",
+      "bytes": 3740
+    },
+    {
+      "path": "vendor/ffmpeg/ffmpeg/types.js",
+      "bytes": 295
+    },
+    {
+      "path": "vendor/ffmpeg/ffmpeg/utils.d.ts",
+      "bytes": 91
+    },
+    {
+      "path": "vendor/ffmpeg/ffmpeg/utils.js",
+      "bytes": 138
+    },
+    {
+      "path": "vendor/ffmpeg/ffmpeg/worker.d.ts",
+      "bytes": 276
+    },
+    {
+      "path": "vendor/ffmpeg/ffmpeg/worker.js",
+      "bytes": 5085
+    }
+  ]
+}

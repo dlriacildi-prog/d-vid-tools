@@ -1,29 +1,45 @@
 'use strict';
-// D Vid Tools v0.1 editor. Project model matches INTERFACES.md (schema "dvid.project/0.1").
+// D Vid Tools v0.2 editor. Project model matches INTERFACES.md (schema "dvid.project/0.1").
+import { DVidEngine } from './engine/lib/dvid-engine.js';
+
 const $=id=>document.getElementById(id);
 const cv=$('cv'),ctx=cv.getContext('2d');
 const W=720,H=1280,FPS=30,IMG_DUR=3;
 const P={schema:'dvid.project/0.1',width:W,height:H,fps:FPS,clips:[]}; // clips: {id,kind,name,src(blob url),sourceDuration,in,out}
 let sel=-1,playhead=0,playing=false,seq=0,exporting=false;
 const media=new Map(); // clip id -> HTMLVideoElement|HTMLImageElement
-const vid=document.createElement('video');vid.playsInline=true;vid.preload='auto';vid.muted=true; // single playback element for preview
+const vid=document.createElement('video');vid.playsInline=true;vid.preload='auto';vid.muted=true;
 let curSrc=null;
 
 const dur=c=>c.out-c.in, total=()=>P.clips.reduce((a,c)=>a+dur(c),0);
 const fmt=t=>{t=Math.max(0,t);return Math.floor(t/60)+':'+(t%60).toFixed(1).padStart(4,'0')};
 function locate(t){let acc=0;for(let i=0;i<P.clips.length;i++){const d=dur(P.clips[i]);if(t<acc+d||i===P.clips.length-1)return{i,local:Math.min(Math.max(t-acc,0),d),start:acc};acc+=d}return null}
 
-// ---- engine adapter (Editor-side stub of INTERFACES.md engine.probe / engine.thumbnail) ----
+// ---- engine adapter: prefer DVidEngine.probe/thumbnail when available; keep a <video> stub for preview elements ----
 const Engine={
  async probe(file){
   const url=URL.createObjectURL(file);
   if(file.type.startsWith('image/')){const im=new Image();im.src=url;await im.decode();return{kind:'image',url,width:im.naturalWidth,height:im.naturalHeight,duration:IMG_DUR,el:im}}
+  // Keep a <video> element for on-timeline preview even when the engine probes the file.
   const v=document.createElement('video');v.preload='auto';v.muted=true;v.playsInline=true;v.src=url;
-  await new Promise((res,rej)=>{v.onloadedmetadata=res;v.onerror=()=>rej(new Error('Cannot read '+file.name))});
+  const videoReady=new Promise((res,rej)=>{v.onloadedmetadata=res;v.onerror=()=>rej(new Error('Cannot read '+file.name))});
+  if(DVidEngine?.probe){
+   try{
+    const p=await DVidEngine.probe(file);
+    // Still wait briefly for <video> so preview works; if it fails, preview may be blank but export can still use the engine.
+    await Promise.race([videoReady,new Promise(r=>setTimeout(r,1500))]).catch(()=>{});
+    const duration=Number.isFinite(p.duration)&&p.duration>0?p.duration:(Number.isFinite(v.duration)?v.duration:IMG_DUR);
+    return{kind:p.kind||'video',url,width:p.width||v.videoWidth,height:p.height||v.videoHeight,duration,el:v,engineProbe:p};
+   }catch(err){ /* fall through to <video> metadata */ }
+  }
+  await videoReady;
   if(!isFinite(v.duration)){v.currentTime=1e9;await new Promise(r=>v.onseeked=r);v.currentTime=0}
   return{kind:'video',url,width:v.videoWidth,height:v.videoHeight,duration:v.duration,el:v};
  },
- async thumbnail(el,t){ // returns data URL
+ async thumbnail(el,t,src){
+  if(DVidEngine?.thumbnail&&src){
+   try{const u=await DVidEngine.thumbnail(src,t,{width:96,height:96,format:'dataURL'});if(typeof u==='string')return u}catch(_){/* stub */}
+  }
   if(el instanceof HTMLVideoElement){await seek(el,t)}
   const c=document.createElement('canvas');c.width=96;c.height=96;const g=c.getContext('2d');drawFit(g,el,96,96);return c.toDataURL('image/jpeg',.6)}
 };
@@ -36,7 +52,7 @@ $('file').addEventListener('change',async e=>{
  for(const f of files){try{status('Importing '+f.name+'…');const p=await Engine.probe(f);
   const id='c'+(++seq);media.set(id,p.el);
   const c={id,kind:p.kind,name:f.name,src:p.url,sourceDuration:p.duration,in:0,out:p.duration,thumb:''};
-  P.clips.push(c);Engine.thumbnail(p.el,Math.min(.1,p.duration/2)).then(u=>{c.thumb=u;renderTL()}).catch(()=>{});
+  P.clips.push(c);Engine.thumbnail(p.el,Math.min(.1,p.duration/2),c.src).then(u=>{c.thumb=u;renderTL()}).catch(()=>{});
   if(sel<0)sel=0;
  }catch(err){status(String(err.message||err))}}
  status('');refresh();show(playhead);
@@ -59,21 +75,23 @@ function refresh(){renderTL();const T=total();$('scrub').max=T;$('scrub').value=
  $('export').disabled=!T||exporting;['split','left','right','del'].forEach(k=>$(k).disabled=sel<0)}
 function move(from,to){if(from===to||from<0||to<0||to>=P.clips.length)return;const [c]=P.clips.splice(from,1);P.clips.splice(to,0,c);sel=to;refresh()}
 $('left').onclick=()=>move(sel,sel-1);$('right').onclick=()=>move(sel,sel+1);
-$('del').onclick=()=>{if(sel<0)return;P.clips.splice(sel,1);sel=Math.min(sel,P.clips.length-1);playhead=Math.min(playhead,total());refresh();show(playhead)};
+$('del').onclick=()=>{if(sel<0)return;const src=P.clips[sel].src;P.clips.splice(sel,1);sel=Math.min(sel,P.clips.length-1);playhead=Math.min(playhead,total());
+ if(DVidEngine?.release&&!P.clips.some(c=>c.src===src))DVidEngine.release(src);
+ refresh();show(playhead)};
 const MIN=.1;
 function trimChange(){const c=P.clips[sel];if(!c)return;let a=+$('tin').value,b=+$('tout').value;
  if(document.activeElement===$('tin'))a=Math.min(a,b-MIN);else b=Math.max(b,a+MIN);c.in=Math.max(0,a);c.out=Math.min(c.sourceDuration,b);playhead=Math.min(playhead,total());refresh();show(playhead)}
 $('tin').oninput=trimChange;$('tout').oninput=trimChange;
-$('split').onclick=()=>{ // split selected clip at playhead
+$('split').onclick=()=>{
  const L=locate(playhead);if(!L)return;const c=P.clips[L.i];const at=c.in+L.local;if(at-c.in<MIN||c.out-at<MIN){status('Move playhead inside the clip to split');return}
- const id='c'+(++seq);media.set(id,media.get(c.id)); // shares the source element for thumbnails; playback uses src
+ const id='c'+(++seq);media.set(id,media.get(c.id));
  const d={...c,id,in:at};c.out=at;P.clips.splice(L.i+1,0,d);sel=L.i;status('');refresh()};
 
 // ---- preview ----
 async function show(t){const L=locate(t);if(!L){ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);return}
  const c=P.clips[L.i];
  if(c.kind==='image'){drawFit(ctx,media.get(c.id),W,H);return}
- if(curSrc!==c.src){curSrc=c.src;vid.src=c.src;await new Promise(r=>{vid.onloadedmetadata=r})}
+ if(curSrc!==c.src){curSrc=c.src;vid.src=c.src;await new Promise(r=>vid.onloadedmetadata=r)}
  await seek(vid,c.in+L.local);drawFit(ctx,vid,W,H)}
 $('scrub').oninput=e=>{playhead=+e.target.value;sel=locate(playhead)?.i??sel;$('time').textContent=fmt(playhead)+' / '+fmt(total());renderTL();show(playhead)};
 $('play').onclick=()=>playing?stop():start();
@@ -92,8 +110,26 @@ async function start(){if(!total())return;if(playhead>=total()-.05)playhead=0;pl
  requestAnimationFrame(tick)}
 function stop(){playing=false;vid.pause();$('play').textContent='▶'}
 
-// ---- export: canvas + MediaRecorder (to be replaced by Media Engine render(); see INTERFACES.md) ----
-async function renderProject(project,onProgress){
+// ---- export progress bar ----
+function setProgress(f,detail){
+ const wrap=$('progwrap'),bar=$('progbar');
+ if(f==null){wrap.hidden=true;bar.style.width='0';return}
+ wrap.hidden=false;bar.style.width=(Math.max(0,Math.min(1,f))*100)+'%';
+ const phase=detail&&detail.phase?detail.phase+' ':'';
+ status('Exporting '+phase+Math.round(f*100)+'%');
+}
+
+// ---- capabilities: engine export is used when the device can encode; otherwise MediaRecorder ----
+function pickEngineSettings(caps){
+ if(!caps||!caps.webCodecs)return null;
+ if((caps.encoders||[]).includes('h264'))return{container:'mp4',videoCodec:'h264',audioCodec:'aac'};
+ if((caps.encoders||[]).includes('vp9'))return{container:'webm',videoCodec:'vp9',audioCodec:'opus'};
+ if((caps.encoders||[]).includes('av1'))return{container:'webm',videoCodec:'av1',audioCodec:'opus'};
+ return null;
+}
+
+// ---- MediaRecorder fallback (v0.1 path). Used when capabilities say export is unsupported, or render throws. ----
+async function renderWithMediaRecorder(project,onProgress){
  const types=['video/mp4;codecs=avc1,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'];
  const mime=types.find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported(t))||'';
  const ac=new (window.AudioContext||window.webkitAudioContext)();const dest=ac.createMediaStreamDestination();
@@ -114,14 +150,45 @@ async function renderProject(project,onProgress){
   acc+=d}
  await new Promise(r=>setTimeout(r,60));rec.stop();await done;ac.close();
  const type=rec.mimeType||mime||'video/webm';return new Blob(chunks,{type})}
-$('export').onclick=async()=>{if(exporting||!total())return;stop();exporting=true;refresh();$('result').hidden=true;
- try{const blob=await renderProject(P,p=>status('Exporting '+Math.round(p*100)+'%'));
+
+// Primary path: DVidEngine.renderProject. Automatic fallback to MediaRecorder.
+async function renderProject(project,onProgress){
+ const force=!!(window.__dvid&&window.__dvid.forceFallback);
+ let caps=window.__dvid&&window.__dvid.caps;
+ if(!caps&&window.__dvid&&window.__dvid.capsPromise){
+  try{caps=await window.__dvid.capsPromise;window.__dvid.caps=caps}catch(_){}}
+ const settings=!force?pickEngineSettings(caps):null;
+ if(DVidEngine?.renderProject&&settings){
+  try{
+   const useDefault=settings.videoCodec==='h264';
+   const blob=useDefault
+    ?await DVidEngine.renderProject(project,onProgress)
+    :await DVidEngine.renderProject(project,onProgress,{settings});
+   window.__lastExportPath='engine';
+   window.__lastExportSettings=settings;
+   return blob;
+  }catch(err){
+   window.__lastExportFallbackReason=String(err&&err.message||err);
+   window.__lastExportEngineError=err&&err.code||err&&err.editorCode||'';
+  }
+ }
+ window.__lastExportPath='mediarecorder';
+ return renderWithMediaRecorder(project,onProgress);
+}
+
+$('export').onclick=async()=>{if(exporting||!total())return;stop();exporting=true;refresh();$('result').hidden=true;setProgress(0);
+ try{const blob=await renderProject(P,setProgress);
   const ext=blob.type.includes('mp4')?'mp4':'webm';const url=URL.createObjectURL(blob);
   $('rv').src=url;$('dl').href=url;$('dl').download='d-vid-tools-export.'+ext;$('result').hidden=false;
-  window.__lastExport={size:blob.size,type:blob.type,ext};status('Done: '+(blob.size/1e6).toFixed(2)+' MB '+ext)}
+  window.__lastExport={size:blob.size,type:blob.type,ext,path:window.__lastExportPath,settings:window.__lastExportSettings||null,fallbackReason:window.__lastExportFallbackReason||null};
+  const via=window.__lastExportPath==='engine'?' (Media Engine)':' (fallback)';
+  status('Done: '+(blob.size/1e6).toFixed(2)+' MB '+ext+via)}
  catch(err){status('Export failed: '+(err.message||err))}
- exporting=false;refresh();show(playhead)};
+ setProgress(null);exporting=false;refresh();show(playhead)};
 
-window.__dvid={P,refresh};
+window.__dvid={P,refresh,forceFallback:false,caps:null,capsPromise:null,engine:DVidEngine};
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 refresh();show(0);
+
+// Probe device once in the background (capabilities can take ~0.4–1.5 s).
+window.__dvid.capsPromise=DVidEngine.capabilities().then(c=>{window.__dvid.caps=c;return c}).catch(err=>{window.__dvid.capsError=String(err&&err.message||err);return null});
