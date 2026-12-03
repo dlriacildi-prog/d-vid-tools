@@ -1,0 +1,15 @@
+*{box-sizing:border-box}body{margin:0;background:#111;color:#f5f5f5;font:15px system-ui,sans-serif;max-width:600px;margin:auto;padding-bottom:env(safe-area-inset-bottom)}
+header{display:flex;align-items:center;gap:8px;padding:10px 12px}header b{font-size:18px;color:#FFE135}.tag{margin-left:auto;font-size:12px;opacity:.6}
+.stage{position:relative;background:#000;margin:0 12px;border-radius:12px;overflow:hidden;height:38vh;display:flex;justify-content:center}
+canvas{height:100%;max-width:100%;object-fit:contain}#empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;opacity:.7}
+.transport,.tools{display:flex;gap:8px;align-items:center;padding:10px 12px;flex-wrap:wrap}.transport input{flex:1}#time{font-size:12px;font-variant-numeric:tabular-nums}
+button,.btn{background:#2a2a2a;color:#fff;border:0;border-radius:10px;padding:10px 12px;font:inherit;min-height:44px;display:inline-flex;align-items:center}
+button.primary,.btn.primary{background:#FFE135;color:#111;font-weight:700}button:disabled{opacity:.4}
+#timeline{display:flex;gap:6px;overflow-x:auto;padding:8px 12px;min-height:84px;touch-action:pan-x}
+.clip{flex:0 0 auto;height:64px;min-width:56px;border-radius:8px;background:#333;border:2px solid transparent;position:relative;overflow:hidden;font-size:11px;padding:4px;cursor:pointer}
+.clip.sel{border-color:#FFE135}.clip img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.55}.clip span{position:relative}
+.clip.drag{opacity:.4}
+#trim{padding:0 12px}#trim label{display:flex;gap:8px;align-items:center;margin:4px 0}#trim input{flex:1}#trim span{width:48px;font-size:12px}
+#status{font-size:13px;opacity:.8}#result{padding:0 12px}#result video{width:100%;max-height:40vh;background:#000;border-radius:12px}#dl{text-decoration:none;margin:8px 0}
+.ad{margin:12px;height:50px;border:1px dashed #444;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:11px;color:#666}
+footer{font-size:11px;opacity:.5;text-align:center;padding:0 12px 16px}

@@ -1,0 +1,20 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#111111"><link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="logo.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="icons/icon-192.png">
+<title>D Vid Tools</title><link rel="stylesheet" href="style.css"></head><body>
+<header><img src="logo.svg" alt="" width="32" height="32"><b>D Vid Tools</b><span class="tag">Free. No watermark.</span></header>
+<main>
+<div class="stage"><canvas id="cv" width="720" height="1280"></canvas><div id="empty">Tap <b>+ Add</b> to import clips</div></div>
+<div class="transport"><button id="play" aria-label="Play">▶</button><input id="scrub" type="range" min="0" max="0" step="0.01" value="0" aria-label="Scrubber"><span id="time">0:00.0 / 0:00.0</span></div>
+<div class="tools">
+<label class="btn primary" for="file">+ Add</label><input id="file" type="file" accept="video/*,image/*" multiple hidden>
+<button id="split">Split</button><button id="left">◀ Move</button><button id="right">Move ▶</button><button id="del">Delete</button>
+</div>
+<div id="timeline" aria-label="Timeline"></div>
+<div id="trim" hidden><label>In <input id="tin" type="range" min="0" max="1" step="0.01"><span id="tinv"></span></label><label>Out <input id="tout" type="range" min="0" max="1" step="0.01"><span id="toutv"></span></label></div>
+<div class="tools"><button id="export" class="primary">Export video</button><span id="status" role="status"></span></div>
+<div id="result" hidden><video id="rv" controls playsinline></video><a id="dl" class="btn primary">Save video</a></div>
+<div class="ad" aria-label="Banner ad placeholder">Ad space (placeholder)</div>
+<footer>Big D Guarantee: no accounts, no tracking, no cookies, nothing leaves your phone.</footer>
+</main><script src="app.js"></script></body></html>
