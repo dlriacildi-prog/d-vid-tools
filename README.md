@@ -6,7 +6,7 @@ Free on-device video editor. No watermark, no subscription, no account. After th
 
 On your phone, open that link in Safari (iPhone) or Chrome (Android), then use **Add to Home Screen** so it installs like an app. It works offline after the first visit.
 
-v0.2 adds more accurate, faster export through an on-device Media Engine, plus a progress bar. See [RELEASE_NOTES.md](RELEASE_NOTES.md).
+v0.2.1: the on-device Media Engine picks a working export codec and shows which one it used. See [RELEASE_NOTES.md](RELEASE_NOTES.md).
 
 This repository is the static web app only (GitHub Pages). The Big D Guarantee: no accounts, no cookies, no analytics, no paywall, no trial, no purchases.
 

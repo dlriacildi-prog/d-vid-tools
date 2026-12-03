@@ -1,25 +1,25 @@
 {
-  "note": "precache = always needed (AAC wasm chunk only loads when the device lacks native AAC encode). lazyFallback = ffmpeg.wasm, fetch-and-cache on first use.",
+  "note": "Paths are relative to the engine root (the directory that contains lib/ and vendor/), never site-root-absolute. precache = always needed (AAC wasm chunk only loads when the device lacks native AAC encode). lazyFallback = ffmpeg.wasm, fetch-and-cache on first use.",
   "precache": [
-    {
-      "path": "lib/chunks/chunk-3S2VYLQS.js",
-      "bytes": 3120
-    },
     {
       "path": "lib/chunks/chunk-CIH2KYFZ.js",
       "bytes": 308
     },
     {
-      "path": "lib/chunks/chunk-TYQV7R3L.js",
-      "bytes": 644369
+      "path": "lib/chunks/chunk-FYRX2UIJ.js",
+      "bytes": 3282
     },
     {
-      "path": "lib/chunks/ffmpeg-fallback-BUZWO4QN.js",
+      "path": "lib/chunks/chunk-O6BAVBJD.js",
+      "bytes": 647840
+    },
+    {
+      "path": "lib/chunks/ffmpeg-fallback-7PY2KOWA.js",
       "bytes": 178
     },
     {
-      "path": "lib/chunks/mediabunny-aac-encoder-A52MBRE7.js",
-      "bytes": 1132971
+      "path": "lib/chunks/mediabunny-aac-encoder-WV7FWBEY.js",
+      "bytes": 1132966
     },
     {
       "path": "lib/chunks/worker_threads-R54CVUIS.js",
@@ -27,7 +27,35 @@
     },
     {
       "path": "lib/dvid-engine.js",
-      "bytes": 38600
+      "bytes": 46730
+    },
+    {
+      "path": "lib/worker/chunks/chunk-BPLNXE4C.js",
+      "bytes": 1009
+    },
+    {
+      "path": "lib/worker/chunks/chunk-CIH2KYFZ.js",
+      "bytes": 308
+    },
+    {
+      "path": "lib/worker/chunks/chunk-XCPTUEUH.js",
+      "bytes": 589067
+    },
+    {
+      "path": "lib/worker/chunks/ffmpeg-fallback-6H32AZKH.js",
+      "bytes": 2397
+    },
+    {
+      "path": "lib/worker/chunks/mediabunny-aac-encoder-5CHSLR5Q.js",
+      "bytes": 1132966
+    },
+    {
+      "path": "lib/worker/chunks/worker_threads-R54CVUIS.js",
+      "bytes": 52
+    },
+    {
+      "path": "lib/worker/export-worker.js",
+      "bytes": 30697
     }
   ],
   "lazyFallback": [

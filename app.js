@@ -110,25 +110,37 @@ async function start(){if(!total())return;if(playhead>=total()-.05)playhead=0;pl
  requestAnimationFrame(tick)}
 function stop(){playing=false;vid.pause();$('play').textContent='▶'}
 
-// ---- export progress bar ----
+// ---- export progress bar + codec label ----
+let lastCodec=null,exportBlob=null,exportUrl=null;
+function codecLabel(d){
+ if(!d)return '';
+ const v={h264:'H.264',vp9:'VP9',av1:'AV1'}[d.videoCodec]||d.videoCodec||'';
+ const a={aac:'AAC',opus:'Opus'}[d.audioCodec]||d.audioCodec||'';
+ const c=(d.container||'').toUpperCase();
+ const bits=[c, [v,a].filter(Boolean).join(' + ')].filter(Boolean);
+ return bits.join(' · ')+(d.codecFallback?' (engine fallback)':'');
+}
 function setProgress(f,detail){
  const wrap=$('progwrap'),bar=$('progbar');
+ if(detail&&(detail.videoCodec||detail.container)) lastCodec={container:detail.container,videoCodec:detail.videoCodec,audioCodec:detail.audioCodec,codecFallback:!!detail.codecFallback};
  if(f==null){wrap.hidden=true;bar.style.width='0';return}
  wrap.hidden=false;bar.style.width=(Math.max(0,Math.min(1,f))*100)+'%';
  const phase=detail&&detail.phase?detail.phase+' ':'';
- status('Exporting '+phase+Math.round(f*100)+'%');
+ const used=lastCodec? ' '+codecLabel(lastCodec):'';
+ status('Exporting '+phase+Math.round(f*100)+'%'+used);
 }
 
-// ---- capabilities: engine export is used when the device can encode; otherwise MediaRecorder ----
-function pickEngineSettings(caps){
- if(!caps||!caps.webCodecs)return null;
- if((caps.encoders||[]).includes('h264'))return{container:'mp4',videoCodec:'h264',audioCodec:'aac'};
- if((caps.encoders||[]).includes('vp9'))return{container:'webm',videoCodec:'vp9',audioCodec:'opus'};
- if((caps.encoders||[]).includes('av1'))return{container:'webm',videoCodec:'av1',audioCodec:'opus'};
- return null;
+// Free the previous result (OPFS File is invalid after cleanupExports).
+async function finishExport(reason){
+ if(exportUrl){try{URL.revokeObjectURL(exportUrl)}catch(_){}}
+ exportUrl=null;exportBlob=null;
+ $('result').hidden=true;$('codec').textContent='';
+ if(DVidEngine?.cleanupExports){
+  try{window.__lastCleanup={reason,count:await DVidEngine.cleanupExports()}}catch(e){window.__lastCleanup={reason,error:String(e&&e.message||e)}}
+ }
 }
 
-// ---- MediaRecorder fallback (v0.1 path). Used when capabilities say export is unsupported, or render throws. ----
+// ---- MediaRecorder last resort. Used only when the engine throws (E_ENCODE_UNSUPPORTED or any other render failure). ----
 async function renderWithMediaRecorder(project,onProgress){
  const types=['video/mp4;codecs=avc1,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'];
  const mime=types.find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported(t))||'';
@@ -151,40 +163,60 @@ async function renderWithMediaRecorder(project,onProgress){
  await new Promise(r=>setTimeout(r,60));rec.stop();await done;ac.close();
  const type=rec.mimeType||mime||'video/webm';return new Blob(chunks,{type})}
 
-// Primary path: DVidEngine.renderProject. Automatic fallback to MediaRecorder.
+// Primary path: DVidEngine.renderProject (engine picks H.264/AAC, then VP9/Opus, then AV1/Opus).
 async function renderProject(project,onProgress){
  const force=!!(window.__dvid&&window.__dvid.forceFallback);
- let caps=window.__dvid&&window.__dvid.caps;
- if(!caps&&window.__dvid&&window.__dvid.capsPromise){
-  try{caps=await window.__dvid.capsPromise;window.__dvid.caps=caps}catch(_){}}
- const settings=!force?pickEngineSettings(caps):null;
- if(DVidEngine?.renderProject&&settings){
+ lastCodec=null;
+ window.__lastExportPath=null;window.__lastExportFallbackReason=null;window.__lastExportEngineError=null;
+ if(!force&&DVidEngine?.renderProject){
   try{
-   const useDefault=settings.videoCodec==='h264';
-   const blob=useDefault
-    ?await DVidEngine.renderProject(project,onProgress)
-    :await DVidEngine.renderProject(project,onProgress,{settings});
+   const blob=await DVidEngine.renderProject(project,onProgress);
    window.__lastExportPath='engine';
-   window.__lastExportSettings=settings;
    return blob;
   }catch(err){
    window.__lastExportFallbackReason=String(err&&err.message||err);
-   window.__lastExportEngineError=err&&err.code||err&&err.editorCode||'';
+   window.__lastExportEngineError=err&&(err.code||err.editorCode)||'';
   }
  }
  window.__lastExportPath='mediarecorder';
  return renderWithMediaRecorder(project,onProgress);
 }
 
-$('export').onclick=async()=>{if(exporting||!total())return;stop();exporting=true;refresh();$('result').hidden=true;setProgress(0);
+$('export').onclick=async()=>{if(exporting||!total())return;stop();exporting=true;refresh();
+ if(exportBlob||exportUrl) await finishExport('replace');
+ $('result').hidden=true;setProgress(0);
  try{const blob=await renderProject(P,setProgress);
-  const ext=blob.type.includes('mp4')?'mp4':'webm';const url=URL.createObjectURL(blob);
-  $('rv').src=url;$('dl').href=url;$('dl').download='d-vid-tools-export.'+ext;$('result').hidden=false;
-  window.__lastExport={size:blob.size,type:blob.type,ext,path:window.__lastExportPath,settings:window.__lastExportSettings||null,fallbackReason:window.__lastExportFallbackReason||null};
+  const ext=blob.type.includes('mp4')?'mp4':blob.type.includes('webm')?'webm':'mp4';
+  if(exportUrl){try{URL.revokeObjectURL(exportUrl)}catch(_){}}
+  exportBlob=blob;exportUrl=URL.createObjectURL(blob);
+  $('rv').src=exportUrl;$('dl').href=exportUrl;$('dl').download='d-vid-tools-export.'+ext;$('result').hidden=false;
+  const label=window.__lastExportPath==='engine'?codecLabel(lastCodec)||'Media Engine':'MediaRecorder fallback';
+  $('codec').textContent=label;
+  window.__lastExport={size:blob.size,type:blob.type,ext,path:window.__lastExportPath,
+    container:lastCodec&&lastCodec.container||null,videoCodec:lastCodec&&lastCodec.videoCodec||null,
+    audioCodec:lastCodec&&lastCodec.audioCodec||null,codecFallback:!!(lastCodec&&lastCodec.codecFallback),
+    codecLabel:label,fallbackReason:window.__lastExportFallbackReason||null,
+    engineError:window.__lastExportEngineError||null,isFile:typeof File!=='undefined'&&blob instanceof File};
   const via=window.__lastExportPath==='engine'?' (Media Engine)':' (fallback)';
-  status('Done: '+(blob.size/1e6).toFixed(2)+' MB '+ext+via)}
+  status('Done: '+(blob.size/1e6).toFixed(2)+' MB '+ext+(label? ' · '+label:'')+via)}
  catch(err){status('Export failed: '+(err.message||err))}
  setProgress(null);exporting=false;refresh();show(playhead)};
+
+// After Save: copy off OPFS so cleanupExports cannot break the download, then free engine temp files.
+$('dl').addEventListener('click',async ev=>{
+ if(!exportBlob)return;
+ ev.preventDefault();
+ const name=$('dl').download||'d-vid-tools-export.mp4';
+ const copy=new Blob([await exportBlob.arrayBuffer()],{type:exportBlob.type||'video/mp4'});
+ const url=URL.createObjectURL(copy);
+ const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();
+ if(exportUrl){try{URL.revokeObjectURL(exportUrl)}catch(_){}}
+ exportUrl=url;exportBlob=copy;$('rv').src=url;$('dl').href=url;
+ if(DVidEngine?.cleanupExports){
+  try{window.__lastCleanup={reason:'save',count:await DVidEngine.cleanupExports()}}catch(e){window.__lastCleanup={reason:'save',error:String(e&&e.message||e)}}
+ }
+});
+$('discard').addEventListener('click',()=>finishExport('discard'));
 
 window.__dvid={P,refresh,forceFallback:false,caps:null,capsPromise:null,engine:DVidEngine};
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
